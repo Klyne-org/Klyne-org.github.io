@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Launching Enigma DSL — Klyne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      themeVariables: {
+        background: '#111',
+        primaryColor: '#1a2e0a',
+        primaryTextColor: '#e8e8e8',
+        primaryBorderColor: '#2a3d10',
+        lineColor: '#65a30d',
+        secondaryColor: '#111',
+        tertiaryColor: '#0a0a0a',
+        edgeLabelBackground: '#111',
+        nodeTextColor: '#e8e8e8',
+        clusterBkg: '#111',
+      }
+    });
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a; --surface: #111; --border: #1e1e1e;
+      --text: #e8e8e8; --muted: #777; --prose: #b8b8b8;
+      --accent: #65a30d; --accent-light: #a3e635;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', sans-serif; --head: 'Outfit', sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    a { color: var(--accent-light); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Nav */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 52px;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo { font-family: var(--head); font-size: 1rem; font-weight: 700; color: var(--text); }
+    .nav-logo span { color: var(--accent-light); }
+    .nav-links { display: flex; gap: 1.5rem; }
+    .nav-links a { font-size: 0.875rem; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Article layout */
+    .wrap { max-width: 680px; margin: 0 auto; padding: 4rem 2rem 8rem; }
+
+    .back { display: inline-block; font-size: 0.875rem; color: var(--muted); margin-bottom: 2.5rem; }
+    .back:hover { color: var(--text); text-decoration: none; }
+
+    /* Meta */
+    .meta { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .meta-tag {
+      font-family: var(--mono); font-size: 0.65rem; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--accent);
+      border: 1px solid #2a3d10; background: #0f1a06;
+      padding: 0.2rem 0.55rem; border-radius: 3px;
+    }
+    .meta-sep { color: var(--border); }
+    .meta-info { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+
+    h1 {
+      font-family: var(--head); font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-weight: 700; letter-spacing: -0.025em; line-height: 1.15;
+      margin-bottom: 1.25rem;
+    }
+
+    .lede {
+      font-size: 1.0625rem; color: var(--muted); line-height: 1.7;
+      padding-bottom: 2.5rem; border-bottom: 1px solid var(--border);
+      margin-bottom: 2.5rem;
+    }
+
+    /* Prose */
+    h2 {
+      font-family: var(--head); font-size: 1.3rem; font-weight: 700;
+      letter-spacing: -0.015em; margin: 2.75rem 0 0.75rem; color: var(--text);
+    }
+    p { color: var(--prose); margin-bottom: 1.25rem; }
+    strong { color: var(--text); font-weight: 600; }
+
+    ul, ol { color: var(--prose); padding-left: 1.4rem; margin-bottom: 1.25rem; }
+    li { margin-bottom: 0.4rem; line-height: 1.7; }
+    li::marker { color: var(--accent); }
+
+    blockquote {
+      border-left: 2px solid var(--accent); padding: 0.25rem 0 0.25rem 1.25rem;
+      margin: 2rem 0; color: var(--muted); font-style: italic;
+    }
+
+    code {
+      font-family: var(--mono); font-size: 0.82em;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 0.1em 0.35em; border-radius: 3px; color: var(--accent-light);
+    }
+
+    /* Code blocks */
+    .codeblock { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 1.5rem 0; }
+    .codeblock-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.55rem 1rem; border-bottom: 1px solid var(--border);
+    }
+    .codeblock-header span { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+    .dots { display: flex; gap: 5px; }
+    .d { width: 9px; height: 9px; border-radius: 50%; }
+    .dr { background: #ff5f57; } .dy { background: #febc2e; } .dg { background: #28c840; }
+    pre { font-family: var(--mono); font-size: 0.8rem; line-height: 1.75; padding: 1.2rem 1rem; overflow-x: auto; color: #cdd6f4; }
+    .kw { color: #cba6f7; } .fn { color: #89b4fa; } .st { color: #a6e3a1; }
+    .cm { color: #45475a; } .nm { color: #fab387; }
+
+    /* Mermaid container */
+    .diagram {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0;
+      overflow-x: auto;
+    }
+    .diagram-label {
+      font-family: var(--mono); font-size: 0.65rem; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--muted); margin-bottom: 1rem;
+    }
+
+    /* CTA */
+    .cta {
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 1.75rem; text-align: center; margin-top: 3rem;
+    }
+    .cta p { font-size: 0.875rem; margin-bottom: 1rem; }
+    .cta-row { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 0.6rem 1.25rem; border-radius: 6px; font-size: 0.875rem; font-weight: 600; }
+    .btn-green { background: var(--accent); color: #fff; }
+    .btn-green:hover { background: #4d7c0f; text-decoration: none; }
+    .btn-outline { border: 1px solid var(--border); color: var(--muted); }
+    .btn-outline:hover { border-color: #444; color: var(--text); text-decoration: none; }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="../" class="nav-logo">Klyne<span>.</span></a>
+    <div class="nav-links">
+      <a href="../">Home</a>
+      <a href="../enigma/">Enigma</a>
+      <a href="https://klyne-research.mintlify.app/" target="_blank" rel="noopener">Docs</a>
+      <a href="./">Blog</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+
+    <a href="./" class="back">← Blog</a>
+
+    <div class="meta">
+      <span class="meta-tag">Release</span>
+      <span class="meta-sep">·</span>
+      <span class="meta-info">May 2025</span>
+      <span class="meta-sep">·</span>
+      <span class="meta-info">8 min read</span>
+    </div>
+
+    <h1>Launching Enigma DSL — GPU Kernels for Apple Silicon, Written in Python</h1>
+
+    <p class="lede">
+      We're open-sourcing Enigma: a Python DSL that compiles to Metal Shading Language and runs on Apple Silicon at hardware bandwidth limits. This post walks through why we built it, how it works, and what's inside v0.1.0.
+    </p>
+
+    <h2>The problem with writing Metal by hand</h2>
+
+    <p>
+      Apple Silicon has serious GPU compute capability. The M4's unified memory architecture, large simdgroups, and high DRAM bandwidth make it a compelling platform for ML kernels and general compute workloads.
+    </p>
+
+    <p>
+      But to actually use it, you write <strong>Metal Shading Language</strong> — a C++-style GPU language with manual thread indexing, pointer arithmetic, and no higher-level abstractions for tiling or memory layout. It's capable. It's also slow to write and hard to reason about at the mathematical level.
+    </p>
+
+    <p>
+      NVIDIA's <strong>CuTe</strong> solved this for CUDA. It introduced a layout algebra — a mathematical framework for describing how threads map to memory, how tiles partition a tensor, how values move through hardware. You think in terms of shapes and strides, not raw pointer offsets.
+    </p>
+
+    <p>
+      Apple Silicon has none of this. <strong>Enigma brings the same idea to Metal.</strong>
+    </p>
+
+    <h2>What Enigma is</h2>
+
+    <p>
+      Enigma is a Python DSL with four layers:
+    </p>
+
+    <ul>
+      <li><strong>A tracing frontend</strong> — Python functions decorated with <code>@enigma.kernel</code> are executed with proxy tensors that record every operation into an SSA intermediate representation.</li>
+      <li><strong>A layout algebra engine</strong> — a pure Python implementation of the CuTe tiling calculus, adapted for Metal's memory hierarchy.</li>
+      <li><strong>A Metal emitter</strong> — walks the IR and produces Metal Shading Language source, choosing codegen strategy per kernel pattern.</li>
+      <li><strong>A Swift runtime</strong> — loaded via ctypes, manages the Metal device, command queue, pipeline state, and dispatch.</li>
+    </ul>
+
+    <p>The simplest possible kernel looks like this:</p>
+
+    <div class="codeblock">
+      <div class="codeblock-header">
+        <div class="dots"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div></div>
+        <span>vector_add.py</span>
+      </div>
+      <pre><span class="kw">import</span> enigma
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="st">@enigma.kernel</span>
+<span class="kw">def</span> <span class="fn">add</span>(A: enigma.f32, B: enigma.f32, C: enigma.f32):
+    tid = enigma.thread_position_in_grid
+    C[tid] = A[tid] + B[tid]
+
+compiled = enigma.<span class="fn">compile</span>(add)
+rt = enigma.<span class="fn">MetalRuntime</span>()
+
+n = <span class="nm">4096</span>
+a = np.random.<span class="fn">randn</span>(n).<span class="fn">astype</span>(np.float32)
+b = np.random.<span class="fn">randn</span>(n).<span class="fn">astype</span>(np.float32)
+
+raw = rt.<span class="fn">execute</span>(compiled, [a, b],
+                  output_size=n * <span class="nm">4</span>,
+                  grid=(n, <span class="nm">1</span>, <span class="nm">1</span>), threads=(<span class="nm">256</span>, <span class="nm">1</span>, <span class="nm">1</span>))
+out = np.<span class="fn">frombuffer</span>(raw, dtype=np.float32)
+np.testing.<span class="fn">assert_allclose</span>(out, a + b, rtol=<span class="nm">1e-5</span>)</pre>
+    </div>
+
+    <p>
+      That's a complete GPU program. Python in, GPU execution out. No Metal headers, no Xcode, no Swift project.
+    </p>
+
+    <h2>How the compiler works</h2>
+
+    <p>
+      When you call <code>enigma.compile(add)</code>, the decorated function is run once with proxy tensor arguments. Every operation — indexing, arithmetic, thread index lookups — is recorded into an SSA IR instead of actually executing. That IR is then lowered to Metal.
+    </p>
+
+    <div class="diagram">
+      <div class="diagram-label">Compilation pipeline</div>
+      <div class="mermaid">
+flowchart LR
+    A["🐍 Python\n@enigma.kernel"] --> B["SSA IR\ntrace + fold"]
+    B --> C["Metal MSL\nemitter"]
+    C --> D["AIR bitcode\nxcrun metal"]
+    D --> E["⚡ GPU\nApple Silicon"]
+
+    style A fill:#1a2e0a,stroke:#2a3d10,color:#e8e8e8
+    style B fill:#111,stroke:#2a3d10,color:#e8e8e8
+    style C fill:#111,stroke:#2a3d10,color:#e8e8e8
+    style D fill:#111,stroke:#2a3d10,color:#e8e8e8
+    style E fill:#1a2e0a,stroke:#2a3d10,color:#e8e8e8
+      </div>
+    </div>
+
+    <p>
+      The emitter decides between three codegen strategies based on the kernel pattern: scalar access (simplest), <code>float4</code> vector pointer (coalesced loads), or TV-layout vectorized (full tiling, used with <code>@enigma.jit</code>). The choice happens at compile time — no runtime overhead.
+    </p>
+
+    <h2>Layout algebra — the core idea</h2>
+
+    <p>
+      The real power isn't the compiler. It's the <strong>layout algebra engine</strong> — a mathematical framework for describing thread-to-memory mappings without writing raw pointer arithmetic.
+    </p>
+
+    <p>
+      A <strong>Layout</strong> is a pair of <code>(Shape, Stride)</code>. It defines a function from logical coordinates to memory offsets:
+    </p>
+
+    <blockquote>
+      offset = Σ (coord[i] × stride[i])
+    </blockquote>
+
+    <p>
+      You can compose layouts, take their complement, coalesce them, and divide them into tiles. The engine does all of this in pure Python before the kernel is compiled. By the time a kernel runs on the GPU, the tiling strategy is fully baked into the generated Metal code.
+    </p>
+
+    <div class="diagram">
+      <div class="diagram-label">How layout algebra maps threads to memory</div>
+      <div class="mermaid">
+flowchart TD
+    A["Tensor Layout\nShape × Stride"] --> B["make_layout_tv\nThread-Value layout"]
+    B --> C["Thread indices\n(which simdgroup lane)"]
+    B --> D["Value indices\n(which element per thread)"]
+    C --> E["Memory offset\nfor each thread's slice"]
+    D --> E
+
+    style A fill:#111,stroke:#2a3d10,color:#e8e8e8
+    style B fill:#1a2e0a,stroke:#2a3d10,color:#e8e8e8
+    style C fill:#111,stroke:#333,color:#b8b8b8
+    style D fill:#111,stroke:#333,color:#b8b8b8
+    style E fill:#111,stroke:#2a3d10,color:#e8e8e8
+      </div>
+    </div>
+
+    <p>
+      For tiled kernels, the <code>@enigma.jit</code> decorator runs host-side layout algebra before launching the GPU kernel. It tiles tensors, constructs the TV layout, and calls the compiled kernel with pre-computed offset arithmetic. Only the final memory transactions reach the GPU.
+    </p>
+
+    <div class="codeblock">
+      <div class="codeblock-header">
+        <div class="dots"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div></div>
+        <span>layout_algebra.py</span>
+      </div>
+      <pre><span class="kw">from</span> enigma <span class="kw">import</span> Layout, make_layout_tv
+
+<span class="cm"># 16 threads × 8 values per thread, coalesced along columns</span>
+tv = <span class="fn">make_layout_tv</span>(
+    thread_shape=(<span class="nm">16</span>, <span class="nm">1</span>),
+    value_shape=(<span class="nm">1</span>, <span class="nm">8</span>),
+)
+
+<span class="cm"># compose with the tensor layout to get per-thread slices</span>
+tensor_layout = <span class="fn">Layout</span>(shape=(<span class="nm">128</span>, <span class="nm">64</span>), stride=(<span class="nm">64</span>, <span class="nm">1</span>))
+per_thread = tensor_layout.<span class="fn">compose</span>(tv)
+
+<span class="cm"># per_thread[lane, value] → memory offset</span>
+<span class="cm"># computed once at compile time, not at runtime</span></pre>
+    </div>
+
+    <h2>Performance</h2>
+
+    <p>
+      We benchmarked on Apple M4 using GPU hardware timestamps (not wall-clock time). Both the scalar kernel and the <code>float4</code> vectorized kernel saturate DRAM bandwidth at approximately <strong>100 GB/s</strong> for large tensors — matching hand-written Metal benchmarks.
+    </p>
+
+    <p>
+      The abstraction has zero runtime cost. All tiling and vectorization decisions happen at compile time through the layout algebra.
+    </p>
+
+    <h2>What's in v0.1.0</h2>
+
+    <ul>
+      <li>Layout algebra engine: composition, complement, coalesce, zipped divide, recast, TV layout construction</li>
+      <li>Tracing IR with SSA values, constant folding, and thread index decomposition</li>
+      <li>Metal emitter: scalar, <code>float4</code> vector pointer, and TV-layout vectorized codegen</li>
+      <li>Swift runtime: device management, buffer allocation, synchronous dispatch, GPU timestamp benchmarking</li>
+      <li>Enigma Dialect: MLIR TableGen definitions for 16 thread indexing and synchronization ops</li>
+      <li>30 passing tests across layout algebra, GPU execution, Metal source export, and IR tracing correctness</li>
+    </ul>
+
+    <h2>Requirements</h2>
+
+    <ul>
+      <li>macOS with Apple Silicon (M1 or later)</li>
+      <li>Python 3.11, 3.12, or 3.13</li>
+      <li>Xcode Command Line Tools (<code>xcrun metal</code> and <code>xcrun metallib</code>)</li>
+    </ul>
+
+    <div class="codeblock">
+      <div class="codeblock-header">
+        <div class="dots"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div></div>
+        <span>install from PyPI</span>
+      </div>
+      <pre>$ pip install enigma-dsl</pre>
+    </div>
+
+    <p>Or install from source:</p>
+
+    <div class="codeblock">
+      <div class="codeblock-header">
+        <div class="dots"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div></div>
+        <span>from source</span>
+      </div>
+      <pre>$ git clone https://github.com/Klyne-org/Enigma-DSL
+$ cd Enigma-DSL && pip install -e .
+$ python examples/showcase_attention.py</pre>
+    </div>
+
+    <h2>What's next</h2>
+
+    <p>
+      The roadmap for v0.2.0: attention kernels, tiled GEMM with shared memory, async copy primitives, and higher-level ops that compose on top of the layout algebra. The Enigma Dialect will expand to cover the full set of Metal memory fence and synchronization ops.
+    </p>
+
+    <p>
+      Longer term, the goal is for Enigma to be for Apple Silicon what Triton is for NVIDIA: expressive enough for real ML research, fast enough for production deployment.
+    </p>
+
+    <hr />
+
+    <div class="cta">
+      <p><strong>Try Enigma DSL</strong> — open source, MIT licensed, on PyPI.</p>
+      <div class="cta-row">
+        <a href="https://klyne-research.mintlify.app/" class="btn btn-green" target="_blank" rel="noopener">Read the docs →</a>
+        <a href="https://pypi.org/project/enigma-dsl/" class="btn btn-outline" target="_blank" rel="noopener">PyPI</a>
+        <a href="https://github.com/Klyne-org/Enigma-DSL" class="btn btn-outline" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

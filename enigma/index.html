@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enigma DSL — GPU Kernels for Apple Silicon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a; --surface: #111; --border: #1e1e1e;
+      --text: #e8e8e8; --muted: #666;
+      --accent: #65a30d; --accent-light: #a3e635;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', sans-serif; --head: 'Outfit', sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 56px;
+      background: rgba(10,10,10,0.9); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo { font-family: var(--head); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+    .nav-logo span { color: var(--accent-light); }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 0.875rem; color: var(--muted); transition: color 0.15s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-gh {
+      display: flex; align-items: center; gap: 0.4rem;
+      padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 0.8125rem; color: var(--muted) !important; transition: border-color 0.15s, color 0.15s !important;
+    }
+    .nav-gh:hover { border-color: #444; color: var(--text) !important; }
+
+    /* Hero */
+    .hero { max-width: 780px; margin: 0 auto; padding: 7rem 2rem 4rem; text-align: center; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--accent);
+      border: 1px solid #2a3d10; background: #0f1a06;
+      padding: 0.3rem 0.75rem; border-radius: 4px; margin-bottom: 2.25rem;
+    }
+    .hero h1 { font-family: var(--head); font-size: clamp(2.5rem, 5.5vw, 4rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 1.25rem; }
+    .hero h1 strong { font-weight: 700; color: var(--accent-light); }
+    .hero p { font-size: 1.0625rem; color: var(--muted); max-width: 500px; margin: 0 auto 2.75rem; line-height: 1.7; }
+    .hero-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    .btn-primary { padding: 0.65rem 1.4rem; background: var(--accent); color: #fff; border-radius: 6px; font-weight: 600; font-size: 0.875rem; transition: background 0.15s; }
+    .btn-primary:hover { background: #4d7c0f; }
+    .btn-ghost { padding: 0.65rem 1.4rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.875rem; color: var(--muted); transition: border-color 0.15s, color 0.15s; }
+    .btn-ghost:hover { border-color: #444; color: var(--text); }
+
+    /* Code */
+    .code-wrap { max-width: 760px; margin: 0 auto 5rem; padding: 0 2rem; }
+    .code-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .code-header { display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 1.25rem; border-bottom: 1px solid var(--border); }
+    .code-header span { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; } .dot-y { background: #febc2e; } .dot-g { background: #28c840; }
+    pre { font-family: var(--mono); font-size: 0.8rem; line-height: 1.75; padding: 1.5rem 1.25rem; overflow-x: auto; color: #cdd6f4; }
+    .kw { color: #cba6f7; } .fn { color: #89b4fa; } .st { color: #a6e3a1; } .cm { color: #45475a; } .nm { color: #fab387; }
+
+    /* Sections */
+    .section { max-width: 1000px; margin: 0 auto; padding: 0 2rem 5rem; }
+    .section-label { font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 2.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+
+    /* Features */
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .feature { background: var(--surface); padding: 1.5rem; }
+    .feature-icon { font-size: 1.25rem; margin-bottom: 0.75rem; }
+    .feature-name { font-family: var(--head); font-weight: 600; font-size: 0.9rem; letter-spacing: -0.01em; margin-bottom: 0.4rem; }
+    .feature-desc { font-size: 0.8125rem; color: var(--muted); line-height: 1.6; }
+
+    /* Pipeline */
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .pipe-step { background: var(--surface); padding: 1.5rem 1rem; text-align: center; }
+    .pipe-icon { font-size: 1.25rem; margin-bottom: 0.6rem; }
+    .pipe-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.25rem; }
+    .pipe-sub { font-size: 0.75rem; color: var(--muted); }
+
+    /* Stats */
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 5rem; }
+    .stat-cell { background: var(--surface); padding: 1.5rem; text-align: center; }
+    .stat-num { font-family: var(--head); font-size: 2rem; font-weight: 700; color: var(--accent-light); letter-spacing: -0.02em; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+
+    /* Install */
+    .install-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .install-header { padding: 0.65rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .install-header span { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+    .install-body { padding: 1.25rem; font-family: var(--mono); font-size: 0.8125rem; color: var(--accent-light); display: flex; flex-direction: column; gap: 0.5rem; }
+    .install-line::before { content: "$ "; color: var(--muted); }
+
+    /* CTA */
+    .cta { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3rem 2rem; text-align: center; margin-bottom: 5rem; }
+    .cta h2 { font-family: var(--head); font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+    .cta p { font-size: 0.9375rem; color: var(--muted); margin-bottom: 2rem; }
+    .cta-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+
+    footer { border-top: 1px solid var(--border); padding: 2.5rem 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; max-width: 1000px; margin: 0 auto; }
+    .footer-logo { font-family: var(--head); font-weight: 700; font-size: 0.9rem; color: var(--muted); }
+    .footer-logo span { color: var(--accent-light); }
+    .footer-links { display: flex; gap: 1.5rem; }
+    .footer-links a { font-size: 0.8125rem; color: var(--muted); transition: color 0.15s; }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 640px) {
+      .pipeline { grid-template-columns: 1fr; }
+      .stat-row { grid-template-columns: 1fr; }
+      .nav-links .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="../" class="nav-logo">Klyne<span>.</span></a>
+    <div class="nav-links">
+      <a href="#features" class="hide-sm">Features</a>
+      <a href="#install" class="hide-sm">Install</a>
+      <a href="../blog/" class="hide-sm">Blog</a>
+      <a href="https://github.com/Klyne-org/Enigma-DSL" class="nav-gh" target="_blank" rel="noopener">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">v0.1.1 on PyPI</div>
+    <h1>Write. Compile. Run.<br /><strong>GPU Kernels on Apple Metal.</strong></h1>
+    <p>Python-first GPU compute for Apple Silicon. CuTe-style layout algebra. Compiles to Metal Shading Language. Runs at hardware bandwidth limits.</p>
+    <div class="hero-actions">
+      <a href="https://klyne-research.mintlify.app/" class="btn-primary" target="_blank" rel="noopener">Read the docs →</a>
+      <a href="https://github.com/Klyne-org/Enigma-DSL" class="btn-ghost" target="_blank" rel="noopener">GitHub</a>
+      <a href="../blog/enigma-launch.html" class="btn-ghost">Launch post</a>
+    </div>
+  </div>
+
+  <!-- Code example -->
+  <div class="code-wrap">
+    <div class="code-block">
+      <div class="code-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span>vector_add.py</span>
+      </div>
+      <pre><span class="kw">import</span> enigma
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="st">@enigma.kernel</span>
+<span class="kw">def</span> <span class="fn">add</span>(A: enigma.f32, B: enigma.f32, C: enigma.f32):
+    tid = enigma.thread_position_in_grid
+    C[tid] = A[tid] + B[tid]
+
+<span class="cm"># Python → SSA IR → Metal MSL → .metallib → GPU</span>
+compiled = enigma.<span class="fn">compile</span>(add)
+rt = enigma.<span class="fn">MetalRuntime</span>()
+
+n = <span class="nm">4096</span>
+a = np.random.<span class="fn">randn</span>(n).<span class="fn">astype</span>(np.float32)
+b = np.random.<span class="fn">randn</span>(n).<span class="fn">astype</span>(np.float32)
+
+raw = rt.<span class="fn">execute</span>(compiled, [a, b],
+                  output_size=n * <span class="nm">4</span>,
+                  grid=(n, <span class="nm">1</span>, <span class="nm">1</span>), threads=(<span class="nm">256</span>, <span class="nm">1</span>, <span class="nm">1</span>))
+out = np.<span class="fn">frombuffer</span>(raw, dtype=np.float32)
+np.testing.<span class="fn">assert_allclose</span>(out, a + b, rtol=<span class="nm">1e-5</span>)
+<span class="cm"># saturates DRAM bandwidth ~100 GB/s on M4</span></pre>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="section">
+    <div class="stat-row">
+      <div class="stat-cell">
+        <div class="stat-num">~100</div>
+        <div class="stat-label">GB/s on Apple M4</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num">30</div>
+        <div class="stat-label">passing tests at launch</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num">4</div>
+        <div class="stat-label">compilation stages</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <div class="section" id="features">
+    <div class="section-label">Features</div>
+    <div class="features-grid">
+      <div class="feature">
+        <div class="feature-icon">🧮</div>
+        <div class="feature-name">Layout Algebra</div>
+        <div class="feature-desc">CuTe-style layout engine: composition, complement, coalesce, zipped divide, and TV layout construction for Apple Silicon.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🔗</div>
+        <div class="feature-name">SSA IR</div>
+        <div class="feature-desc">Tracing IR with SSA values, constant folding, and thread index decomposition. Exact representation of every GPU operation.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">⚙️</div>
+        <div class="feature-name">Metal Emitter</div>
+        <div class="feature-desc">Scalar, float4 vector pointer, and TV-layout vectorized codegen. Chooses the right strategy per kernel pattern automatically.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🚀</div>
+        <div class="feature-name">Swift Runtime</div>
+        <div class="feature-desc">Loaded via ctypes. Device management, buffer allocation, synchronous dispatch, and GPU hardware timestamp measurement.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🔧</div>
+        <div class="feature-name">MLIR Dialect</div>
+        <div class="feature-desc">TableGen definitions for 16 thread indexing and synchronization ops. Clean IR boundary between Python and Metal.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🐍</div>
+        <div class="feature-name">Python-first</div>
+        <div class="feature-desc">Python 3.11–3.13. No C++ required. Kernels are Python functions. The whole pipeline is invokable from a single script.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pipeline -->
+  <div class="section">
+    <div class="section-label">Compilation Pipeline</div>
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-icon">🐍</div>
+        <div class="pipe-label">Python</div>
+        <div class="pipe-sub">@enigma.kernel</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🔗</div>
+        <div class="pipe-label">SSA IR</div>
+        <div class="pipe-sub">trace + fold</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-icon">⚙️</div>
+        <div class="pipe-label">Metal MSL</div>
+        <div class="pipe-sub">emitter</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🔧</div>
+        <div class="pipe-label">AIR bitcode</div>
+        <div class="pipe-sub">xcrun metal</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-icon">⚡</div>
+        <div class="pipe-label">GPU</div>
+        <div class="pipe-sub">Apple Silicon</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install -->
+  <div class="section" id="install">
+    <div class="section-label">Quick Start</div>
+    <div class="install-block">
+      <div class="install-header">
+        <span>install from PyPI</span>
+      </div>
+      <div class="install-body">
+        <div class="install-line">pip install enigma-dsl</div>
+      </div>
+    </div>
+    <div style="height:1px;background:var(--border);margin:1px 0;"></div>
+    <div class="install-block">
+      <div class="install-header">
+        <span>or from source</span>
+      </div>
+      <div class="install-body">
+        <div class="install-line">git clone https://github.com/Klyne-org/Enigma-DSL</div>
+        <div class="install-line">cd Enigma-DSL && pip install -e .</div>
+        <div class="install-line">python examples/showcase_attention.py</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="section">
+    <div class="cta">
+      <h2>Start writing Metal kernels in Python.</h2>
+      <p>macOS · Apple Silicon · Python 3.11–3.13 · Xcode Command Line Tools</p>
+      <div class="cta-actions">
+        <a href="https://klyne-research.mintlify.app/" class="btn-primary" target="_blank" rel="noopener">Full docs →</a>
+        <a href="https://github.com/Klyne-org/Enigma-DSL" class="btn-ghost" target="_blank" rel="noopener">GitHub</a>
+        <a href="../blog/enigma-launch.html" class="btn-ghost">Launch post</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-logo">Klyne<span>.</span></div>
+    <div class="footer-links">
+      <a href="../">Home</a>
+      <a href="https://klyne-research.mintlify.app/" target="_blank" rel="noopener">Docs</a>
+      <a href="https://pypi.org/project/enigma-dsl/" target="_blank" rel="noopener">PyPI</a>
+      <a href="https://github.com/Klyne-org/Enigma-DSL" target="_blank" rel="noopener">GitHub</a>
+      <a href="../blog/">Blog</a>
+    </div>
+  </footer>
+
+</body>
+</html>
